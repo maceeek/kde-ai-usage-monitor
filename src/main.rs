@@ -47,7 +47,8 @@ OPTIONS:
     -h, --help                Show this help
     -V, --version             Show the version
 
-The JSON document is the contract with the Plasma applet; see README.md.";
+The JSON document is the contract with the Plasma applet; see
+https://github.com/maceeek/kde-ai-usage-monitor/blob/main/docs/command-line.md";
 
 #[derive(Debug, PartialEq)]
 enum Format {
