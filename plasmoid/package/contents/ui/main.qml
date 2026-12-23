@@ -9,7 +9,7 @@ import "../code/format.js" as Format
 ///
 /// The applet owns no polling logic of its own: it runs the
 /// `kde-ai-usage-monitor` binary, which speaks the JSON schema documented in
-/// the project README, and draws whatever comes back. Keeping HTTP, OAuth, and
+/// docs/command-line.md, and draws whatever comes back. Keeping HTTP, OAuth, and
 /// SQLite out of QML is the whole reason the backend is a separate process.
 PlasmoidItem {
     id: root

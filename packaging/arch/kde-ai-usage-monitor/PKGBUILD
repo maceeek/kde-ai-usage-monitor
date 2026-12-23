@@ -1,7 +1,7 @@
 # Maintainer: kde-ai-usage-monitor contributors
 #
 # Builds the latest tagged release. paru installs and updates it straight from
-# this repository (see "Install with paru" in the README); by hand:
+# this repository (see docs/installation.md); by hand:
 #
 #   cd packaging/arch/kde-ai-usage-monitor && makepkg -si
 #

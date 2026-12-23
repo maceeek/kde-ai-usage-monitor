@@ -1,8 +1,8 @@
 # Maintainer: kde-ai-usage-monitor contributors
 #
 # Builds straight from the main branch: every commit is a new version. paru
-# installs and updates it straight from this repository (see "Install with
-# paru" in the README); by hand:
+# installs and updates it straight from this repository (see
+# docs/installation.md); by hand:
 #
 #   cd packaging/arch/kde-ai-usage-monitor-git && makepkg -si
 
