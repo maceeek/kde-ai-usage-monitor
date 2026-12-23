@@ -19,19 +19,25 @@ pub mod claude;
 pub mod codex;
 pub mod copilot;
 pub mod cursor;
+pub mod mistral;
 pub mod opencode;
 mod secret_store;
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 /// Ceiling on a stored back-off. A bad `Retry-After` header must not be able to
 /// leave the panel on stale numbers for a day.
-pub const MAX_RETRY_AFTER_SECS: i64 = 60 * 60;
+pub const MAX_RETRY_AFTER_SECS: i64 = 15 * 60;
+/// Back-off after a 429 that does not say how long to wait.
+const DEFAULT_RATE_LIMIT_SECS: i64 = 60;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PollError {
     /// No credentials on disk — the provider's CLI has never signed in here.
     NoCredentials,
+    /// The login is there, but encrypted with a key this monitor does not
+    /// read. Reported as `no_credentials`, with a hint of its own.
+    EncryptedCredentials,
     /// Credentials exist but the service rejected them.
     AuthRequired,
     /// The stored token is past its expiry and could not be refreshed.
@@ -47,7 +53,7 @@ pub enum PollError {
 impl PollError {
     pub fn key(self) -> &'static str {
         match self {
-            Self::NoCredentials => "no_credentials",
+            Self::NoCredentials | Self::EncryptedCredentials => "no_credentials",
             Self::AuthRequired => "auth_required",
             Self::TokenExpired => "token_expired",
             Self::RequestFailed => "request_failed",
@@ -60,6 +66,9 @@ impl PollError {
         let name = provider.descriptor().display_name;
         match self {
             Self::NoCredentials => format!("No {name} credentials found — sign in to {name} first"),
+            Self::EncryptedCredentials => format!(
+                "{name} keeps its login encrypted here, so it cannot be read — see docs/providers.md for another way"
+            ),
             Self::AuthRequired => format!("{name} rejected the stored token — sign in again"),
             Self::TokenExpired => format!("The {name} token expired — sign in again"),
             Self::RequestFailed => format!("Could not reach the {name} usage endpoint"),
@@ -93,6 +102,8 @@ pub(crate) fn request_error(error: ureq::Error, context: &str) -> PollError {
             diagnose::log(format!(
                 "{context} returned status {code} (retry-after: {retry_after:?})"
             ));
+            // Some rate-limit responses omit Retry-After; pause those too.
+            let retry_after = retry_after.or((code == 429).then_some(DEFAULT_RATE_LIMIT_SECS));
             if code == 429 || (code >= 500 && retry_after.is_some()) {
                 PollError::RateLimited { retry_after }
             } else {
@@ -159,7 +170,7 @@ pub struct ProviderPoll {
 pub fn poll(
     enabled_providers: ProviderSet,
     options: PollOptions,
-    cooldown: impl Fn(ProviderId) -> Option<i64>,
+    mut cooldown: impl FnMut(ProviderId) -> Option<i64>,
 ) -> Vec<ProviderPoll> {
     poll_with(enabled_providers, |provider| match cooldown(provider) {
         Some(remaining) => {
@@ -202,6 +213,7 @@ fn poll_provider(provider: ProviderId, options: PollOptions) -> Result<UsageData
         ProviderId::OpenCode => opencode::poll(options),
         ProviderId::Cursor => cursor::poll(options),
         ProviderId::Copilot => copilot::poll(options),
+        ProviderId::Mistral => mistral::poll(options),
     }
 }
 
@@ -219,6 +231,7 @@ pub fn credential_watch_snapshot(enabled_providers: ProviderSet) -> Vec<String> 
             ProviderId::OpenCode => opencode::credential_watch_snapshot(),
             ProviderId::Cursor => cursor::credential_watch_snapshot(),
             ProviderId::Copilot => copilot::credential_watch_snapshot(),
+            ProviderId::Mistral => mistral::credential_watch_snapshot(),
         })
         .collect()
 }

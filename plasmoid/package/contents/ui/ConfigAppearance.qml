@@ -23,7 +23,8 @@ KCM.SimpleKCM {
         { key: "antigravity", name: i18n("Antigravity") },
         { key: "opencode", name: i18n("OpenCode") },
         { key: "cursor", name: i18n("Cursor") },
-        { key: "copilot", name: i18n("GitHub Copilot") }
+        { key: "copilot", name: i18n("GitHub Copilot") },
+        { key: "mistral", name: i18n("Mistral Vibe") }
     ]
 
     Kirigami.FormLayout {

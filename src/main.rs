@@ -37,6 +37,7 @@ OPTIONS:
     -w, --watch               Keep polling, printing one JSON document per line
     -i, --interval <SECONDS>  Seconds between polls in --watch mode
         --refresh-tokens      Let a provider's CLI refresh an expired token
+        --manual              Ask again sooner a provider that is rate limiting
         --no-cache            Ignore and do not update the last-known cache
         --list-providers      List the providers this build knows about
         --config              Print the config file path and its contents
@@ -63,6 +64,7 @@ struct Args {
     watch: bool,
     interval_secs: Option<u64>,
     refresh_tokens: bool,
+    manual: bool,
     use_cache: bool,
 }
 
@@ -102,6 +104,7 @@ fn parse_arguments(arguments: &[String]) -> Result<Mode, String> {
         watch: false,
         interval_secs: None,
         refresh_tokens: false,
+        manual: false,
         use_cache: true,
     };
     let mut diagnose_mode = None;
@@ -125,6 +128,7 @@ fn parse_arguments(arguments: &[String]) -> Result<Mode, String> {
             "--save-config" => save_config = true,
             "-w" | "--watch" => args.watch = true,
             "--refresh-tokens" => args.refresh_tokens = true,
+            "--manual" => args.manual = true,
             "--no-cache" => args.use_cache = false,
             "--diagnose" => diagnose_mode = Some(false),
             "--diagnose-append" => diagnose_mode = Some(true),
@@ -194,7 +198,9 @@ fn run(args: Args) {
             Cache::default()
         };
         let now = models::now_unix();
-        let polls = poller::poll(providers, options, |provider| cache.cooldown(provider, now));
+        let polls = poller::poll(providers, options, |provider| {
+            cache.admit(provider, now, args.manual)
+        });
         emit(&polls, &args, &mut cache, interval);
 
         if !args.watch {
@@ -282,7 +288,11 @@ fn print_text(snapshot: &Snapshot) {
                 provider
                     .message
                     .as_deref()
-                    .unwrap_or("no usage data available"),
+                    .unwrap_or(if provider.limits.is_empty() {
+                        "no usage data available"
+                    } else {
+                        "no main limit reported"
+                    }),
             );
         } else {
             line.push_str(&headline.join("   "));

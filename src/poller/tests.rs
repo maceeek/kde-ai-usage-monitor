@@ -115,6 +115,42 @@ fn every_enabled_provider_reports_its_own_outcome() {
     assert_eq!(polls[2].result, Err(PollError::RequestFailed));
 }
 
+/// Upstream's redacted response fixtures, so a later sync shows at once whether
+/// this port still reads what upstream reads.
+#[test]
+fn upstream_fixtures_parse_for_every_provider() {
+    for provider in ProviderId::ALL {
+        let data = match provider {
+            ProviderId::Claude => claude::usage_from_fixture(include_str!("fixtures/claude.json")),
+            ProviderId::Codex => codex::usage_from_fixture(include_str!("fixtures/codex.json")),
+            ProviderId::Copilot => {
+                copilot::usage_from_fixture(include_str!("fixtures/copilot.json"))
+            }
+            // These parse their fixture in their own tests.
+            ProviderId::Antigravity
+            | ProviderId::OpenCode
+            | ProviderId::Cursor
+            | ProviderId::Mistral => continue,
+        };
+        assert!(data.weekly.available, "{provider:?}");
+        assert!(data.weekly.resets_at.is_some(), "{provider:?}");
+    }
+}
+
+#[test]
+fn a_rate_limit_without_a_usable_header_pauses_for_a_minute() {
+    let answer = |status, header: &str| {
+        let text = format!("HTTP/1.1 {status} X\r\n{header}\r\n");
+        let response = text.parse::<ureq::Response>().unwrap();
+        request_error(ureq::Error::Status(status, response), "test").retry_after()
+    };
+    assert_eq!(answer(429, ""), Some(60));
+    assert_eq!(answer(429, "Retry-After: soon\r\n"), Some(60));
+    assert_eq!(answer(429, "Retry-After: 7200\r\n"), Some(900));
+    assert_eq!(answer(503, "Retry-After: 30\r\n"), Some(30));
+    assert_eq!(answer(503, ""), None);
+}
+
 #[test]
 fn polling_nothing_produces_nothing() {
     assert!(poll_with(ProviderSet::empty(), |_| Ok(UsageData::default())).is_empty());
@@ -123,6 +159,12 @@ fn polling_nothing_produces_nothing() {
 #[test]
 fn poll_errors_carry_a_stable_key_and_a_readable_hint() {
     assert_eq!(PollError::NoCredentials.key(), "no_credentials");
+    // Known to the applet, but with a hint that does not say "sign in".
+    assert_eq!(PollError::EncryptedCredentials.key(), "no_credentials");
+    assert_ne!(
+        PollError::EncryptedCredentials.hint(ProviderId::Cursor),
+        PollError::NoCredentials.hint(ProviderId::Cursor)
+    );
     assert_eq!(PollError::AuthRequired.key(), "auth_required");
     assert_eq!(PollError::TokenExpired.key(), "token_expired");
     assert_eq!(PollError::RequestFailed.key(), "request_failed");

@@ -65,7 +65,7 @@ ColumnLayout {
     // Without any window there is nothing to draw but the reason why.
     PlasmaComponents.Label {
         Layout.fillWidth: true
-        visible: card.sections.length === 0
+        visible: card.sections.length === 0 && (card.limits.length === 0 || !card.provider.ok)
         text: card.provider.message || i18n("No usage data available")
         font: Kirigami.Theme.smallFont
         opacity: 0.75

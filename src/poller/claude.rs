@@ -6,7 +6,7 @@
 //! DPAPI-encrypted desktop token cache, and the CLI is a plain `claude` on
 //! `PATH` rather than a `.cmd` shim.
 //!
-//! Brought up to upstream v2.18: the retired Claude 3 Haiku probe is gone, a
+//! Brought up to upstream v2.27: the retired Claude 3 Haiku probe is gone, a
 //! rate-limited usage endpoint is a back-off rather than a reason to spend a
 //! Messages request, and the per-model weekly caps and extra-usage spend the
 //! endpoint reports are passed through.
@@ -128,10 +128,7 @@ fn fetch_usage_with_fallback(token: &str) -> Result<UsageData, PollError> {
             |section: &UsageSection| section.available && section.resets_at.is_none();
         if missing_reset(&data.session) || missing_reset(&data.weekly) {
             if let Ok(fallback) = fetch_usage_via_messages(token) {
-                let mut merged = data;
-                merged.session.resets_at = merged.session.resets_at.or(fallback.session.resets_at);
-                merged.weekly.resets_at = merged.weekly.resets_at.or(fallback.weekly.resets_at);
-                return Ok(merged);
+                return Ok(fill_missing_resets(data, &fallback));
             }
         }
         return Ok(data);
@@ -140,6 +137,20 @@ fn fetch_usage_with_fallback(token: &str) -> Result<UsageData, PollError> {
     fetch_usage_via_messages(token).inspect_err(|_| {
         diagnose::log("usage endpoint and Messages API fallback both failed");
     })
+}
+
+/// The usage endpoint decides which windows exist. The headers only supply
+/// reset instants for windows it reported, never a window of their own.
+fn fill_missing_resets(mut data: UsageData, fallback: &UsageData) -> UsageData {
+    for (section, fallback) in [
+        (&mut data.session, &fallback.session),
+        (&mut data.weekly, &fallback.weekly),
+    ] {
+        if section.available && section.resets_at.is_none() {
+            section.resets_at = fallback.resets_at;
+        }
+    }
+    data
 }
 
 /// `Ok(None)` means the endpoint is not usable on this account and the
@@ -596,6 +607,12 @@ pub(super) fn credential_watch_snapshot() -> Vec<String> {
     snapshot
 }
 
+/// Parses a saved response body, for the fixture test in `poller::tests`.
+#[cfg(test)]
+pub(super) fn usage_from_fixture(body: &str) -> UsageData {
+    usage_from_response(serde_json::from_str(body).unwrap())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -671,6 +688,24 @@ mod tests {
         assert_eq!(data.limits[0].label, "Opus 7d");
         assert_eq!(data.limits[0].usage.percentage, 50.0);
         assert!(data.limits[0].active);
+    }
+
+    #[test]
+    fn an_account_without_a_session_quota_keeps_it_absent() {
+        let data = usage(
+            r#"{"five_hour": null, "seven_day": {"utilization": 26},
+                "limits": [{"kind": "weekly_scoped", "percent": 43,
+                            "scope": {"model": {"display_name": "Fable"}}}]}"#,
+        );
+        let probe = usage(
+            r#"{"five_hour": {"utilization": 90, "resets_at": "2030-01-01T00:00:00Z"},
+                "seven_day": {"utilization": 95, "resets_at": "2030-01-02T00:00:00Z"}}"#,
+        );
+        let data = fill_missing_resets(data, &probe);
+        assert_eq!(data.session, UsageSection::default());
+        assert_eq!(data.weekly.percentage, 26.0);
+        assert_eq!(data.weekly.resets_at, probe.weekly.resets_at);
+        assert_eq!(data.limits[0].label, "Fable 7d");
     }
 
     #[test]

@@ -21,6 +21,7 @@ pub enum ProviderId {
     OpenCode = 3,
     Cursor = 4,
     Copilot = 5,
+    Mistral = 6,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,7 +39,7 @@ pub struct ProviderDescriptor {
     pub default_enabled: bool,
 }
 
-pub const PROVIDER_DESCRIPTORS: [ProviderDescriptor; 6] = [
+pub const PROVIDER_DESCRIPTORS: [ProviderDescriptor; ProviderId::ALL.len()] = [
     ProviderDescriptor {
         id: ProviderId::Claude,
         key: "claude",
@@ -71,7 +72,7 @@ pub const PROVIDER_DESCRIPTORS: [ProviderDescriptor; 6] = [
         key: "opencode",
         display_name: "OpenCode",
         description: "Collect usage from OpenCode Go",
-        session_label: "rolling",
+        session_label: "5h",
         weekly_label: "7d",
         default_enabled: false,
     },
@@ -94,16 +95,40 @@ pub const PROVIDER_DESCRIPTORS: [ProviderDescriptor; 6] = [
         weekly_label: "30d",
         default_enabled: false,
     },
+    ProviderDescriptor {
+        id: ProviderId::Mistral,
+        key: "mistral",
+        display_name: "Mistral Vibe",
+        description: "Collect Vibe usage from Mistral",
+        // One monthly allowance, like Copilot.
+        session_label: "session",
+        weekly_label: "30d",
+        default_enabled: false,
+    },
 ];
 
+// `descriptor()` indexes the table by the enum discriminant.
+const _: () = {
+    let mut i = 0;
+    while i < ProviderId::ALL.len() {
+        assert!(ProviderId::ALL[i] as usize == i, "provider id out of order");
+        assert!(
+            PROVIDER_DESCRIPTORS[i].id as usize == i,
+            "provider descriptor out of order"
+        );
+        i += 1;
+    }
+};
+
 impl ProviderId {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Claude,
         Self::Codex,
         Self::Antigravity,
         Self::OpenCode,
         Self::Cursor,
         Self::Copilot,
+        Self::Mistral,
     ];
 
     pub const fn descriptor(self) -> &'static ProviderDescriptor {

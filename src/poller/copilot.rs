@@ -390,6 +390,12 @@ fn secret_signature(source: &str, value: &str) -> String {
     format!("{source}|present|{}|{:x}", value.len(), hasher.finish())
 }
 
+/// Parses a saved response body, for the fixture test in `poller::tests`.
+#[cfg(test)]
+pub(super) fn usage_from_fixture(body: &str) -> UsageData {
+    usage_from_user(serde_json::from_str(body).unwrap()).unwrap()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

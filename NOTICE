@@ -28,9 +28,12 @@ Files derived from upstream
   src/poller/antigravity.rs  <- src/poller/antigravity.rs
   src/poller/copilot.rs      <- src/poller/copilot.rs (v2.16; Linux credential
                                 discovery instead of Credential Manager)
+  src/poller/mistral.rs      <- src/poller/mistral.rs (v2.27; Vibe's key from
+                                the Linux keyring)
   src/poller/secret_store.rs <- the Windows Credential Manager reads in
                                 src/poller/antigravity.rs, reimplemented over
                                 libsecret and KWallet
+  src/poller/fixtures/       <- src/poller/fixtures/ (redacted responses)
   src/linux_sqlite.rs        <- src/winsqlite.rs (dlopen instead of raw-dylib)
   src/diagnose.rs            <- src/diagnose.rs
   src/format.rs              <- the duration formatting in src/poller.rs
@@ -41,7 +44,7 @@ Written for this project
   src/main.rs, src/config.rs, src/cache.rs, src/snapshot.rs,
   plasmoid/**, packaging/**, .github/**
 
-The provider layer was last brought up to date with upstream v2.18.1.
+The provider layer was last brought up to date with upstream v2.27.1.
 
 Not ported
 ----------
@@ -52,5 +55,6 @@ and updates it through the distribution's package manager.
 
 Also not ported, for now: Grok Build monitoring, multiple Claude Code and Codex
 accounts, the Claude desktop app's token cache (DPAPI-encrypted, Windows-only),
-and Antigravity's OAuth refresh, which finds its client credentials inside the
-Windows install of Antigravity.
+Cursor logins encrypted by newer Cursor builds (likewise), and Antigravity's
+OAuth refresh, which finds its client credentials inside the Windows install of
+Antigravity.
