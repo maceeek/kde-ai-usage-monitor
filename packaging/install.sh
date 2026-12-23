@@ -7,7 +7,8 @@
 # From a checkout it builds that checkout and installs into the current user's
 # home — no root, no package manager. Without one it clones the repository
 # first, and on Arch and CachyOS installs the PKGBUILD from packaging/arch
-# instead. See usage() for the options.
+# instead. In an unpacked release archive it installs the binary found there.
+# See usage() for the options.
 
 set -euo pipefail
 
@@ -26,7 +27,8 @@ usage() {
 Usage: install.sh [--uninstall]
 
 Installs or updates the AI Usage Monitor widget for KDE Plasma: as a pacman
-package on Arch-based systems, elsewhere and from a checkout into ~/.local.
+package on Arch-based systems, elsewhere and from a checkout or an unpacked
+release archive into ~/.local.
 
   --uninstall   remove the copy in ~/.local
   PREFIX=DIR    environment variable: put the backend into DIR/bin instead
@@ -108,17 +110,24 @@ install_package() {
 }
 
 install_into_home() {
-    require cargo
-    if [[ -z "${REPO_DIR}" ]]; then
-        require git
-        clone
+    local binary="${REPO_DIR}/${BIN_NAME}"
+    if [[ -n "${PREBUILT}" ]]; then
+        "${binary}" --version >/dev/null 2>&1 ||
+            die "the binary in this archive does not run here. Build from source instead:
+    curl -fsSL https://raw.githubusercontent.com/maceeek/kde-ai-usage-monitor/main/packaging/install.sh | bash"
+    else
+        require cargo
+        if [[ -z "${REPO_DIR}" ]]; then
+            require git
+            clone
+        fi
+        log "Building the backend"
+        cargo build --release --manifest-path "${REPO_DIR}/Cargo.toml"
+        binary="${REPO_DIR}/target/release/${BIN_NAME}"
     fi
 
-    log "Building the backend"
-    cargo build --release --manifest-path "${REPO_DIR}/Cargo.toml"
-
     log "Installing the backend into ${BIN_DIR}"
-    install -Dm755 "${REPO_DIR}/target/release/${BIN_NAME}" "${BIN_DIR}/${BIN_NAME}"
+    install -Dm755 "${binary}" "${BIN_DIR}/${BIN_NAME}"
 
     log "Installing the Plasma applet into ${APPLET_DIR}"
     rm -rf "${APPLET_DIR}"
@@ -156,12 +165,18 @@ main() {
         *) die "unknown option: $1 (see --help)" ;;
     esac
 
-    # Empty unless this file is part of a checkout.
-    REPO_DIR="$(dirname "${BASH_SOURCE[0]:-}")/.."
-    if [[ "${BASH_SOURCE[0]:-}" -ef "${REPO_DIR}/packaging/install.sh" ]]; then
-        REPO_DIR="$(cd "${REPO_DIR}" && pwd)"
+    # Empty unless this file is part of a checkout or a release archive, which
+    # has it at the top, next to a binary that is already built.
+    REPO_DIR="" PREBUILT=""
+    local here
+    here="$(dirname "${BASH_SOURCE[0]:-}")"
+    if [[ "${BASH_SOURCE[0]:-}" -ef "${here}/../packaging/install.sh" ]]; then
+        REPO_DIR="$(cd "${here}/.." && pwd)"
+    elif [[ "${BASH_SOURCE[0]:-}" -ef "${here}/install.sh" &&
+        -x "${here}/${BIN_NAME}" && -d "${here}/plasmoid/package" ]]; then
+        REPO_DIR="$(cd "${here}" && pwd)"
+        PREBUILT=1
     else
-        REPO_DIR=""
         ((EUID != 0)) || die "run this as your normal user, without sudo"
     fi
 

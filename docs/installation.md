@@ -70,6 +70,20 @@ cd kde-ai-usage-monitor
 This installs into `~/.local`, without root. You need `cargo`
 (`pacman -S rust`, `dnf install cargo`, or rustup).
 
+## From a release archive
+
+Each [release](https://github.com/maceeek/kde-ai-usage-monitor/releases) has an
+archive with the command already built for x86_64, so this needs neither Git nor
+Rust. Unpack it and run the script inside:
+
+```bash
+tar xf kde-ai-usage-monitor-*-x86_64.tar.gz
+./kde-ai-usage-monitor-*-x86_64/install.sh
+```
+
+It installs into `~/.local`, without root, on Arch too. Releases up to 0.2.0
+build from source even so.
+
 ## Loading a new version
 
 After an update, restart Plasma, or remove the widget and add it again:
