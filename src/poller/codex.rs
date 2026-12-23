@@ -5,7 +5,7 @@
 //! resolution (`codex.cmd`, `codex.ps1`, `where.exe`) is replaced by a plain
 //! `codex` on `PATH`.
 //!
-//! Brought up to upstream v2.18: windows are placed by their length rather
+//! Brought up to upstream v2.27: windows are placed by their length rather
 //! than their slot, accounts on spend-control limits report a monthly window,
 //! and the credit balance and plan are passed through.
 
@@ -250,6 +250,12 @@ pub(super) fn credential_watch_snapshot() -> Vec<String> {
         Some(path) => vec![super::file_watch_signature(&path)],
         None => vec!["codex:auth-path-missing".into()],
     }
+}
+
+/// Parses a saved response body, for the fixture test in `poller::tests`.
+#[cfg(test)]
+pub(super) fn usage_from_fixture(body: &str) -> UsageData {
+    usage_from_response(serde_json::from_str(body).unwrap()).unwrap()
 }
 
 #[cfg(test)]

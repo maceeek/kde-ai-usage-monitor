@@ -34,7 +34,7 @@ MouseArea {
     acceptedButtons: Qt.LeftButton | Qt.MiddleButton
     onClicked: function (mouse) {
         if (mouse.button === Qt.MiddleButton) {
-            compact.monitor.refresh();
+            compact.monitor.refresh(true);
         } else {
             compact.monitor.expanded = !compact.monitor.expanded;
         }

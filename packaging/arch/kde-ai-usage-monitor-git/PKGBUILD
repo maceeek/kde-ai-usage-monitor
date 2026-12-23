@@ -8,9 +8,9 @@
 
 pkgname=kde-ai-usage-monitor-git
 _pkgname=kde-ai-usage-monitor
-pkgver=0.2.0.r0.g0000000
+pkgver=0.3.0.r0.g0000000
 pkgrel=1
-pkgdesc="AI coding-assistant usage monitor for KDE Plasma (Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Antigravity)"
+pkgdesc="AI coding-assistant usage monitor for KDE Plasma (Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Antigravity, Mistral Vibe)"
 arch=('x86_64' 'aarch64')
 url="https://github.com/maceeek/kde-ai-usage-monitor"
 license=('MIT')

@@ -45,7 +45,7 @@ PlasmaExtras.Representation {
                 display: PlasmaComponents.AbstractButton.IconOnly
                 text: i18n("Refresh Now")
                 enabled: !full.monitor.polling
-                onClicked: full.monitor.refresh()
+                onClicked: full.monitor.refresh(true)
 
                 QQC2.ToolTip.text: text
                 QQC2.ToolTip.visible: hovered
@@ -77,7 +77,7 @@ PlasmaExtras.Representation {
         helpfulAction: Kirigami.Action {
             icon.name: "view-refresh"
             text: i18n("Try Again")
-            onTriggered: full.monitor.refresh()
+            onTriggered: full.monitor.refresh(true)
         }
     }
 

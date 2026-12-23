@@ -21,7 +21,7 @@ RowLayout {
     opacity: dimmed ? 0.6 : 1.0
 
     PlasmaComponents.Label {
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 6
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 8
         text: row.label
         elide: Text.ElideRight
         font.pointSize: row.secondary ? Kirigami.Theme.smallFont.pointSize

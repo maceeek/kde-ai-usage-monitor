@@ -1,8 +1,8 @@
 # AI Usage Monitor for KDE
 
 A KDE Plasma panel widget that shows how much of your AI coding limits is used
-up and when they reset, for Claude Code, Codex, GitHub Copilot, Cursor, OpenCode
-and Antigravity. It is a Linux port of
+up and when they reset, for Claude Code, Codex, GitHub Copilot, Cursor,
+OpenCode, Antigravity and Mistral Vibe. It is a Linux port of
 [Claude Code Usage Monitor](https://github.com/CodeZeno/Claude-Code-Usage-Monitor),
 a Windows widget by Craig Constable.
 

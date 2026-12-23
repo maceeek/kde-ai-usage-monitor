@@ -62,6 +62,9 @@ PlasmoidItem {
         }
         return providerList.map(function (provider) {
             var sections = Format.headlineSections(provider);
+            if (sections.length === 0 && provider.ok) {
+                sections = provider.limits || [];
+            }
             if (sections.length === 0) {
                 return i18n("%1: %2", provider.name, provider.message || i18n("no data"));
             }
@@ -176,7 +179,7 @@ PlasmoidItem {
         return "'" + String(value).replace(/'/g, "'\\''") + "'";
     }
 
-    function pollCommand() {
+    function pollCommand(manual) {
         var binary = Plasmoid.configuration.binaryPath || "kde-ai-usage-monitor";
         var providers = Plasmoid.configuration.providers.join(",");
         var command = shellQuote(binary) + " --format json";
@@ -186,15 +189,20 @@ PlasmoidItem {
         if (Plasmoid.configuration.refreshTokens) {
             command += " --refresh-tokens";
         }
+        if (manual) {
+            command += " --manual";
+        }
         return command;
     }
 
-    function refresh() {
+    /// `manual` marks a refresh the user asked for, which may ask a provider
+    /// that is rate limiting again before its time is up.
+    function refresh(manual) {
         if (polling) {
             return;
         }
         polling = true;
-        backend.connectSource(pollCommand());
+        backend.connectSource(pollCommand(manual === true));
     }
 
     P5Support.DataSource {
@@ -264,7 +272,7 @@ PlasmoidItem {
         PlasmaCore.Action {
             text: i18n("Refresh Now")
             icon.name: "view-refresh"
-            onTriggered: root.refresh()
+            onTriggered: root.refresh(true)
         }
     ]
 }

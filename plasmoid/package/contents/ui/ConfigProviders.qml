@@ -21,7 +21,8 @@ KCM.SimpleKCM {
         { key: "antigravity", name: i18n("Antigravity"), hint: i18n("Google") },
         { key: "opencode", name: i18n("OpenCode"), hint: i18n("OpenCode Go") },
         { key: "cursor", name: i18n("Cursor"), hint: i18n("Cursor") },
-        { key: "copilot", name: i18n("GitHub Copilot"), hint: i18n("GitHub") }
+        { key: "copilot", name: i18n("GitHub Copilot"), hint: i18n("GitHub") },
+        { key: "mistral", name: i18n("Mistral Vibe"), hint: i18n("Mistral") }
     ]
 
     function toggleProvider(key, enabled) {

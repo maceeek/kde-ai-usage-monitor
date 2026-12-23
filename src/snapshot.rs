@@ -156,7 +156,7 @@ impl Snapshot {
                 }
                 Err(error) => {
                     if let Some(retry_after) = error.retry_after() {
-                        cache.back_off(poll.provider, now + retry_after);
+                        cache.back_off(poll.provider, now, retry_after);
                     }
                     ProviderSnapshot::failed(poll.provider, *error, cache, now)
                 }
@@ -470,9 +470,6 @@ mod tests {
 
         let snapshot = Snapshot::build(&polls, &mut cache);
         assert_eq!(snapshot.providers[0].weekly.as_ref().unwrap().label, "30d");
-        assert_eq!(
-            snapshot.providers[0].session.as_ref().unwrap().label,
-            "rolling"
-        );
+        assert_eq!(snapshot.providers[0].session.as_ref().unwrap().label, "5h");
     }
 }

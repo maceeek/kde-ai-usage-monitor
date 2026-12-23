@@ -32,8 +32,14 @@ every `cfg_*` binding in a config page has a matching entry in `config/main.xml`
 (Plasma ignores the ones it cannot match, so a typo means a setting that never
 saves), that config categories point at files that exist, that the metadata is
 well-formed, and that brackets balance. It needs no Qt, which is why CI can run
-it. Actual rendering was reviewed by reading, not by running — bug reports with
-`--diagnose` output are welcome.
+it. To see the applet itself, with the command on `PATH`:
+
+```bash
+plasmoidviewer -a plasmoid/package   # from plasma-sdk
+```
+
+`src/poller/fixtures/` holds upstream's redacted responses, so a sync with
+upstream shows whether the port still reads what upstream reads.
 
 ## Releasing
 
@@ -54,24 +60,28 @@ Upstream is
 [NOTICE](../NOTICE) lists which files come from it.
 
 **Kept:** the usage endpoints, OAuth beta headers, rate-limit header handling,
-dashboard scraping, quota-summary selection, and credential file formats for all
-six providers — brought up to date with upstream v2.18.1: the current Haiku
+quota-summary selection, and credential file formats for all seven providers —
+brought up to date with upstream v2.27.1: the current Haiku
 alias for Claude's header probe, no Messages-API fallback while the usage
 endpoint is rate limited, Claude's per-model limits and extra-usage spend,
 Codex windows placed by length plus its monthly spend-control limit and
-credits, `Retry-After` back-offs, stricter timestamp validation, and the GitHub
-Copilot provider.
+credits, `Retry-After` back-offs that a manual refresh may cut short, stricter
+timestamp validation, OpenCode's console API, Cursor's current-period endpoint,
+Antigravity's separate quota pools, and the GitHub Copilot and Mistral Vibe
+providers.
 
 **Rewritten:** credential discovery (Linux paths, libsecret/KWallet instead of
 Windows Credential Manager, no WSL probing); SQLite access (`dlopen` on
 `libsqlite3.so.0` instead of `winsqlite3.dll`); and the result shape — upstream
 collapses a poll into a single error, while this one reports every provider
-separately so a widget can draw one row each.
+separately so a widget can draw one row each. Antigravity's Claude and Gemini 4
+Argon pools are listed under the other limits instead of being a display option.
 
 **Dropped:** the Win32 window, theme engine, theme studio, tray icon, updater,
 and localisation layer — Plasma provides all of that. Also dropped is upstream's
 Claude-desktop token cache, which is DPAPI-encrypted and Windows-only; sign in
-with the Claude Code CLI instead.
+with the Claude Code CLI instead. Newer Cursor builds encrypt their login the
+same way; that is [recognised but not decrypted](providers.md#cursor).
 
 **Not yet ported:** Grok Build, multiple accounts per provider, and
 Antigravity's OAuth refresh (it reads client credentials out of the Windows

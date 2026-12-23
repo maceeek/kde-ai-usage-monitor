@@ -36,27 +36,25 @@ pub(super) fn watch_signature(target: &str) -> String {
     }
 }
 
+/// Look up a password that Python's `keyring` stored for `service` and `user`.
+/// Its Secret Service backend files both as attributes; its KWallet backend
+/// uses the service as the folder and the user as the entry.
+pub(super) fn read_python_keyring(service: &str, user: &str) -> Option<String> {
+    secret_tool(&["service", service, "username", user])
+        .flatten()
+        .or_else(|| kwallet_query(service, user).flatten())
+        .inspect(|_| diagnose::log(format!("resolved secret {service}/{user} via the keyring")))
+}
+
 fn secret_tool_lookup(target: &str) -> Option<String> {
     // Different writers file the same logical credential under different
     // attribute names, so try the ones Electron apps actually use.
     for attribute in ["service", "account", "application"] {
-        let output = run_with_timeout(
-            Command::new("secret-tool")
-                .arg("lookup")
-                .arg(attribute)
-                .arg(target)
-                .stdout(Stdio::piped())
-                .stderr(Stdio::null()),
-            LOOKUP_TIMEOUT,
-        )?;
-        if output.status.success() {
-            let secret = String::from_utf8_lossy(&output.stdout).trim().to_string();
-            if !secret.is_empty() {
-                diagnose::log(format!(
-                    "resolved secret {target} via secret-tool/{attribute}"
-                ));
-                return Some(secret);
-            }
+        if let Some(secret) = secret_tool(&[attribute, target])? {
+            diagnose::log(format!(
+                "resolved secret {target} via secret-tool/{attribute}"
+            ));
+            return Some(secret);
         }
     }
     None
@@ -66,27 +64,36 @@ fn kwallet_lookup(target: &str) -> Option<String> {
     // KWallet namespaces entries by folder; Electron apps store theirs under
     // either the app's own folder or the shared password folder.
     for folder in ["Passwords", "Chromium Safe Storage", target] {
-        let output = run_with_timeout(
-            Command::new("kwallet-query")
-                .arg("-f")
-                .arg(folder)
-                .arg("-r")
-                .arg(target)
-                .arg(DEFAULT_WALLET)
-                .stdout(Stdio::piped())
-                .stderr(Stdio::null()),
-            LOOKUP_TIMEOUT,
-        )?;
-        if output.status.success() {
-            let secret = String::from_utf8_lossy(&output.stdout).trim().to_string();
-            // kwallet-query reports a miss on stdout rather than by exit code.
-            if !secret.is_empty() && !secret.starts_with("Failed to read entry") {
-                diagnose::log(format!(
-                    "resolved secret {target} via kwallet folder {folder}"
-                ));
-                return Some(secret);
-            }
+        if let Some(secret) = kwallet_query(folder, target)? {
+            diagnose::log(format!(
+                "resolved secret {target} via kwallet folder {folder}"
+            ));
+            return Some(secret);
         }
     }
     None
+}
+
+/// `None` when the helper is missing or hangs, `Some(None)` for a plain miss.
+fn secret_tool(attributes: &[&str]) -> Option<Option<String>> {
+    run_lookup(Command::new("secret-tool").arg("lookup").args(attributes))
+}
+
+fn kwallet_query(folder: &str, entry: &str) -> Option<Option<String>> {
+    let secret = run_lookup(
+        Command::new("kwallet-query")
+            .args(["-f", folder, "-r", entry])
+            .arg(DEFAULT_WALLET),
+    )?;
+    // kwallet-query reports a miss on stdout rather than by exit code.
+    Some(secret.filter(|secret| !secret.starts_with("Failed to read entry")))
+}
+
+fn run_lookup(command: &mut Command) -> Option<Option<String>> {
+    let output = run_with_timeout(
+        command.stdout(Stdio::piped()).stderr(Stdio::null()),
+        LOOKUP_TIMEOUT,
+    )?;
+    let secret = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    Some((output.status.success() && !secret.is_empty()).then_some(secret))
 }

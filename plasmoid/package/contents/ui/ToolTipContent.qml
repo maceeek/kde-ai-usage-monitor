@@ -67,6 +67,7 @@ Item {
 
                 required property var modelData
                 readonly property var sections: Format.headlineSections(modelData)
+                readonly property var limits: modelData.limits || []
                 readonly property string status: tip.monitor.providerStatus(modelData)
 
                 Layout.fillWidth: true
@@ -101,6 +102,7 @@ Item {
                 // A provider with nothing to draw says why instead.
                 PlasmaComponents.Label {
                     visible: providerBlock.sections.length === 0
+                             && (providerBlock.limits.length === 0 || !providerBlock.modelData.ok)
                     Layout.maximumWidth: Kirigami.Units.gridUnit * 22
                     wrapMode: Text.WordWrap
                     text: providerBlock.modelData.message || i18n("No usage data available")
@@ -135,7 +137,7 @@ Item {
                 }
 
                 Repeater {
-                    model: providerBlock.modelData.limits || []
+                    model: providerBlock.limits
 
                     UsageRow {
                         required property var modelData

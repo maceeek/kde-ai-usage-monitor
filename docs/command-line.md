@@ -20,6 +20,7 @@ GitHub Copilot  30d   25% (resets in 19d 9h)
 -w, --watch               Keep polling, one JSON document per line
 -i, --interval <SECONDS>  Seconds between polls in --watch mode
     --refresh-tokens      Let a provider's CLI refresh an expired token
+    --manual              Ask again sooner a provider that is rate limiting
     --no-cache            Ignore and do not update the last-known cache
     --list-providers      List the providers this build knows about
     --config              Print the config file path and its contents
@@ -50,6 +51,12 @@ monitor run the provider's own CLI (`claude -p .`, `codex exec .`) to refresh
 it — which starts a process you did not ask for, from a panel widget. Turn it on
 only if usage stops updating after a token expires.
 
+## Rate limits
+
+A provider that is rate limiting is not asked again before the time it named.
+`--manual`, which the widget passes when you refresh it yourself, shortens that
+to once a minute.
+
 ## JSON format
 
 The applet and the backend agree on this document, versioned by `schema`:
@@ -57,7 +64,7 @@ The applet and the backend agree on this document, versioned by `schema`:
 ```json
 {
   "schema": 1,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "generated_at": 1787167371,
   "summary": {
     "provider": "claude", "name": "Claude Code", "label": "7d",
@@ -90,8 +97,9 @@ The applet and the backend agree on this document, versioned by `schema`:
   `message`, and `rate_limited` a `retry_at` (Unix seconds) when known.
 - `stale: true` means the poll failed and these are cached numbers.
 - `session`, `weekly` and `monthly` are each present only when the provider
-  reported that window — Copilot has no `session`, and `monthly` appears only
-  alongside a weekly window (Codex spend-control limits, OpenCode).
+  reported that window — Copilot and Mistral Vibe have no `session`, and
+  `monthly` appears only alongside a weekly window (Codex spend-control limits,
+  OpenCode). A provider may report `limits` alone.
 - `limits` lists secondary quotas (`active: true` marks the one holding usage
   back), `credits` paid usage past the plan, `plan` the subscription name. All
   three are omitted when the provider has nothing to say.
