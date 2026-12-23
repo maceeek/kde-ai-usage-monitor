@@ -27,6 +27,23 @@ useful on its own — in a script, a status bar, or a terminal.
 
 ## Install
 
+```bash
+curl -fsSL https://raw.githubusercontent.com/maceeek/kde-ai-usage-monitor/main/packaging/install.sh | bash
+```
+
+On Arch, CachyOS and other Arch-based systems this builds and installs the
+latest release as a pacman package (or updates `kde-ai-usage-monitor-git` if
+that is what you have); pacman asks before it changes anything. Everywhere else
+it builds the current `main` and installs it into `~/.local`, without root. For
+that you need `git` and `cargo` with Rust 1.87 or newer, from your distribution
+or from [rustup](https://rustup.rs). Then [add the widget](#adding-the-widget).
+
+Run the same command again to update. To remove the copy in `~/.local`, end the
+command with `| bash -s -- --uninstall`; the package goes away with
+`sudo pacman -R kde-ai-usage-monitor`.
+
+The other ways to install it:
+
 ### Arch / CachyOS with paru
 
 paru can install and update the monitor straight from this repository, like a
@@ -70,7 +87,7 @@ makepkg -si
 
 To update, `git pull` and run `makepkg -si` again in the same directory.
 
-### Any other distribution
+### From a checkout, on any distribution
 
 ```bash
 git clone https://github.com/maceeek/kde-ai-usage-monitor.git
